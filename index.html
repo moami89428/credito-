@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informe de Crédito Cauquenes</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#dc2626">
+<link rel="apple-touch-icon" href="icono.png">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+  :root {
+    --primary: #0f172a;
+    --primary-light: #1e293b;
+    --header-bg: #0f172a;
+    --sub-header-bg: #1e293b;
+    --border-color: #475569;
+    --border-dark: #0f172a;
+    --zebra: #f1f5f9;
+    --total-bg: #cbd5e1;
+    --pos-bg: #dcfce7;
+    --pos-txt: #166534;
+    --neg-bg: #fee2e2;
+    --neg-txt: #991b1b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #0f172a;
+    color: #0f172a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Barra de control superior (oculta al imprimir) */
+  .toolbar {
+    width: 100%;
+    background: #1e293b;
+    color: #f8fafc;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    z-index: 100;
+  }
+
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #38bdf8;
+    letter-spacing: 0.3px;
+  }
+
+  .file-btn {
+    background: #2563eb;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+
+  .file-btn:hover {
+    background: #1d4ed8;
+  }
+
+  .print-btn {
+    background: #059669;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+
+  .print-btn:hover {
+    background: #047857;
+  }
+
+  .print-btn:disabled {
+    background: #475569;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .share-jpg-btn {
+    background: #16a34a;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+
+  .share-jpg-btn:hover {
+    background: #15803d;
+  }
+
+  .share-jpg-btn:disabled {
+    background: #475569;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .status-badge {
+    font-size: 12px;
+    color: #cbd5e1;
+    background: #0f172a;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid #334155;
+  }
+
+  /* Contenedor de vista previa / dropzone */
+  .workspace {
+    width: 100%;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: auto;
+  }
+
+  .dropzone {
+    width: 100%;
+    max-width: 720px;
+    margin: 40px auto;
+    border: 2px dashed #38bdf8;
+    background: #1e293b;
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 44px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .dropzone.dragover {
+    background: #0f172a;
+    border-color: #34d399;
+    transform: scale(1.01);
+  }
+
+  .dropzone h2 {
+    font-size: 19px;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+
+  .dropzone p {
+    font-size: 13.5px;
+    color: #94a3b8;
+    line-height: 1.5;
+  }
+
+  .error-box {
+    background: #7f1d1d;
+    color: #fecaca;
+    border: 1px solid #ef4444;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin: 12px auto;
+    max-width: 900px;
+    font-size: 13px;
+    display: none;
+  }
+
+  /* Hoja Carta Horizontal (Letter Landscape: 279.4mm x 215.9mm) */
+  .sheet-page {
+    width: 279.4mm;
+    min-height: 215.9mm;
+    background: #ffffff;
+    padding: 5mm 6mm;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .sheet-page, .sheet-page * {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  .report-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--primary);
+    color: #ffffff;
+    padding: 4.5px 10px;
+    border-radius: 3px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+
+  .section-block {
+    width: 100%;
+  }
+
+  .section-title {
+    background: var(--header-bg);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2.5px 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border: 1.2px solid var(--border-dark);
+    border-bottom: none;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.1px;
+    font-weight: 600;
+    color: #000000;
+    line-height: 1.15;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    border: 1px solid var(--border-color);
+    padding: 2px 3.5px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: #cbd5e1;
+    color: #000000;
+    font-weight: 800;
+    border-bottom: 1.5px solid var(--border-dark);
+  }
+
+  thead tr.group-row th {
+    background: #94a3b8;
+    color: #000000;
+    font-size: 7.8px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--zebra);
+  }
+
+  td.name-col, th.name-col {
+    text-align: left;
+    padding-left: 5px;
+    font-weight: 700;
+    color: #000000;
+  }
+
+  tr.total-row td {
+    background: var(--total-bg) !important;
+    font-weight: 800;
+    border-top: 1.6px solid var(--border-dark);
+    border-bottom: 1.6px solid var(--border-dark);
+    color: #000000;
+  }
+
+  /* Fila inferior dividida: Detalle Evaluación + Metas */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 44% 55%;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .bottom-grid .section-block {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bottom-grid table {
+    flex: 1;
+  }
+
+  .badge-pos {
+    background: #bbf7d0 !important;
+    color: #052e16 !important;
+    font-weight: 800;
+  }
+
+  .badge-neg {
+    background: #fecaca !important;
+    color: #450a0a !important;
+    font-weight: 800;
+  }
+
+  /* Semáforo condicional (activo solo cuando #reportPage tiene clase .heatmap-on) */
+  .heatmap-on td.sem-green {
+    background-color: #bbf7d0 !important;
+    color: #052e16 !important;
+  }
+  .heatmap-on td.sem-yellow {
+    background-color: #fef08a !important;
+    color: #422006 !important;
+  }
+  .heatmap-on td.sem-red {
+    background-color: #fecaca !important;
+    color: #450a0a !important;
+  }
+
+  .toggle-btn {
+    background: #334155;
+    color: #e2e8f0;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #475569;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .toggle-btn.active {
+    background: #0f766e;
+    color: #ffffff;
+    border-color: #14b8a6;
+  }
+  .toggle-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .num-bold {
+    font-weight: 800;
+  }
+
+  @page {
+    size: letter landscape;
+    margin: 4mm;
+  }
+
+  @media print {
+    body {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .toolbar, .dropzone, .error-box {
+      display: none !important;
+    }
+    .workspace {
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: visible !important;
+    }
+    .sheet-page {
+      display: flex !important;
+      width: 100% !important;
+      min-height: auto !important;
+      height: 206mm !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      page-break-after: avoid;
+      page-break-inside: avoid;
+    }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <h1>Generador de Informe Financiero (Carta Horizontal)</h1>
+      <label class="file-btn" for="excelInput">
+        <span>Cargar Excel (.xls / .xlsx)</span>
+      </label>
+      <input type="file" id="excelInput" accept=".xls,.xlsx,.xlsm" style="display:none" />
+      <span class="status-badge" id="fileStatus">Esperando archivo...</span>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button class="toggle-btn active" id="heatmapBtn" disabled onclick="toggleHeatmap()">
+        Semáforo: Activado
+      </button>
+      <button class="share-jpg-btn" id="shareJpgBtn" disabled onclick="shareAsJpg()">
+        Compartir JPG (WhatsApp)
+      </button>
+      <button class="print-btn" id="printBtn" disabled onclick="window.print()">
+        Imprimir / Guardar PDF (Carta Horizontal)
+      </button>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="workspace">
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('excelInput').click()">
+      <h2>Arrastra aquí tu archivo Excel de informe (ej. vsc123_261126.xls)</h2>
+      <p>
+        Procesa automáticamente las vistas <strong>Detalle Vendedor</strong>, <strong>Captación Prepago</strong>,
+        <strong>Ventas Cuotas Vendedor</strong>, <strong>Detalle Evaluación</strong> y <strong>Metas</strong>,<br>
+        aplicando todos los filtros, cálculos y criterios de ordenamiento en 1 hoja Carta Horizontal.
+      </p>
+    </div>
+
+    <div class="sheet-page heatmap-on" id="reportPage">
+      <div class="report-banner">
+        <span id="bannerSucursal">SUCURSAL CAUQUENES — INFORME DE CRÉDITO CAUQUENES</span>
+        <span id="bannerPeriodo">PERÍODO: --</span>
+      </div>
+
+      <!-- TABLA 1: DETALLE VENDEDOR -->
+      <div class="section-block">
+        <div class="section-title">
+          <span id="t1Title">1. Informe Detalle Vendedor</span>
+          <span>Orden: Convertibilidad Mes &gt; Captación Mes &gt; Part. Crédito Mes &gt; Cuota Liviana Mes</span>
+        </div>
+        <table id="tableDetalleVendedor">
+          <colgroup>
+            <col style="width: 24%;">
+            <col style="width: 6.5%;"><col style="width: 6.5%;">
+            <col style="width: 6%;"><col style="width: 6%;"><col style="width: 7%;">
+            <col style="width: 7%;"><col style="width: 7%;">
+            <col style="width: 7%;"><col style="width: 7%;">
+            <col style="width: 8%;"><col style="width: 8%;">
+          </colgroup>
+          <thead>
+            <tr class="group-row">
+              <th rowspan="2" class="name-col">Nombre Vendedor</th>
+              <th colspan="2">Digitación</th>
+              <th colspan="3">Captación</th>
+              <th colspan="2">Convertibilidad</th>
+              <th colspan="2">Cuota Liviana</th>
+              <th colspan="2">Participación Crédito</th>
+            </tr>
+            <tr>
+              <th>Día</th><th>Mes</th>
+              <th>Día</th><th>Mes</th><th>C/Deuda</th>
+              <th>Día</th><th>Mes</th>
+              <th>Día</th><th>Mes</th>
+              <th>Día</th><th>Mes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- TABLA 2: CAPTACIÓN PREPAGO -->
+      <div class="section-block">
+        <div class="section-title">
+          <span id="t2Title">2. Captación Prepago</span>
+          <span>Orden: Captados Mes (Mayor a Menor)</span>
+        </div>
+        <table id="tableCaptacionPrepago">
+          <colgroup>
+            <col style="width: 26%;">
+            <col style="width: 7.4%;"><col style="width: 7.4%;"><col style="width: 7.4%;"><col style="width: 7.4%;"><col style="width: 7.4%;">
+            <col style="width: 7.4%;"><col style="width: 7.4%;"><col style="width: 7.4%;"><col style="width: 7.4%;"><col style="width: 7.4%;">
+          </colgroup>
+          <thead>
+            <tr class="group-row">
+              <th rowspan="2" class="name-col">Nombre Vendedor</th>
+              <th colspan="5">Día</th>
+              <th colspan="5">Mes</th>
+            </tr>
+            <tr>
+              <th>Tot. Oferta</th><th>Captados</th><th>No Capt.</th><th>Tasa</th><th>C/Compra</th>
+              <th>Tot. Oferta</th><th>Captados</th><th>No Capt.</th><th>Tasa</th><th>C/Compra</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- TABLA 3: VENTAS CUOTAS VENDEDOR -->
+      <div class="section-block">
+        <div class="section-title">
+          <span id="t3Title">3. Ventas Cuotas Vendedor</span>
+          <span>Orden: Cuota 8 (%) &gt; Pref. (5+8) (%) (Mayor a Menor)</span>
+        </div>
+        <table id="tableVentasCuotas">
+          <colgroup>
+            <col style="width: 28%;">
+            <col style="width: 8%;"><col style="width: 8%;"><col style="width: 8%;"><col style="width: 8.5%;">
+            <col style="width: 9.5%;"><col style="width: 9.5%;"><col style="width: 9.5%;"><col style="width: 11%;">
+          </colgroup>
+          <thead>
+            <tr class="group-row">
+              <th rowspan="2" class="name-col">Nombre</th>
+              <th colspan="4">Cantidad Operaciones</th>
+              <th colspan="4">Participación (%)</th>
+            </tr>
+            <tr>
+              <th>Cuota 1</th><th>Cuota 5</th><th>Cuota 8</th><th>Total</th>
+              <th>Cuota 1 %</th><th>Cuota 5 %</th><th>Cuota 8 %</th><th>Pref. (5+8) %</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- FILA INFERIOR: TABLA 4 (DETALLE EVALUACIÓN) + TABLA 5 (METAS) -->
+      <div class="bottom-grid">
+        <div class="section-block">
+          <div class="section-title">
+            <span id="t4Title">4. Detalle Evaluación</span>
+            <span id="t4Sub">Orden: % Mayor a Menor</span>
+          </div>
+          <table id="tableDetalleEvaluacion">
+            <colgroup>
+              <col style="width: 48%;">
+              <col style="width: 13%;">
+              <col style="width: 13%;">
+              <col style="width: 13%;">
+              <col style="width: 13%;">
+            </colgroup>
+            <thead>
+              <tr class="group-row">
+                <th rowspan="2" class="name-col">Vendedor</th>
+                <th colspan="4" id="evalMonthHeader">MES EN CURSO</th>
+              </tr>
+              <tr>
+                <th>Captación</th>
+                <th>Rechazo</th>
+                <th>Boletas</th>
+                <th>%</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="section-block">
+          <div class="section-title">
+            <span id="t5Title">5. Cumplimiento de Metas de Crédito</span>
+            <span>Real vs Meta</span>
+          </div>
+          <table id="tableMetas">
+            <colgroup>
+              <col style="width: 34%;">
+              <col style="width: 18%;">
+              <col style="width: 18%;">
+              <col style="width: 15%;">
+              <col style="width: 15%;">
+            </colgroup>
+            <thead>
+              <tr class="group-row">
+                <th rowspan="2" class="name-col">Indicador</th>
+                <th colspan="4">Meta Total Mes</th>
+              </tr>
+              <tr>
+                <th>Real</th>
+                <th>Meta</th>
+                <th>% Alcanzado</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const dropzone = document.getElementById('dropzone');
+  const excelInput = document.getElementById('excelInput');
+  const errorBox = document.getElementById('errorBox');
+  const fileStatus = document.getElementById('fileStatus');
+  const printBtn = document.getElementById('printBtn');
+  const shareJpgBtn = document.getElementById('shareJpgBtn');
+  const heatmapBtn = document.getElementById('heatmapBtn');
+  const reportPage = document.getElementById('reportPage');
+  let loadedFileBaseName = 'informe_financiero';
+
+
+  // Registro de Service Worker y recepción automática de archivos compartidos desde Android
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+      try {
+        await navigator.serviceWorker.register('sw.js');
+      } catch (err) {
+        console.error('Error registrando Service Worker:', err);
+      }
+      await checkSharedFile();
+    });
+  }
+
+  async function checkSharedFile() {
+    if (!('caches' in window)) return;
+    try {
+      const cache = await caches.open('credito-share-cache-v1');
+      const response = await cache.match('/shared-excel-pending');
+      if (response) {
+        const blob = await response.blob();
+        const encodedName = response.headers.get('X-File-Name');
+        const fileName = encodedName ? decodeURIComponent(encodedName) : 'informe_credito.xlsx';
+        const file = new File([blob], fileName, { type: blob.type });
+        await cache.delete('/shared-excel-pending');
+        handleFile(file);
+      }
+    } catch (err) {
+      console.error('Error recuperando archivo compartido:', err);
+    }
+  }
+
+  function toggleHeatmap() {
+    const isOn = reportPage.classList.toggle('heatmap-on');
+    heatmapBtn.classList.toggle('active', isOn);
+    heatmapBtn.textContent = isOn ? 'Semáforo: Activado' : 'Semáforo: Desactivado';
+  }
+
+  function calcMean(arr, key) {
+    if (!arr.length) return 0;
+    return arr.reduce((acc, item) => acc + (item[key] || 0), 0) / arr.length;
+  }
+
+  function semClass(val, avg) {
+    if (avg <= 0) return '';
+    if (val >= avg) return 'sem-green';
+    if (val >= avg * 0.8) return 'sem-yellow';
+    return 'sem-red';
+  }
+
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('dragover');
+  });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  excelInput.addEventListener('change', (e) => {
+    if (e.target.files.length) handleFile(e.target.files[0]);
+  });
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = 'block';
+  }
+  function clearError() {
+    errorBox.style.display = 'none';
+  }
+
+  function normStr(s) {
+    return String(s || '')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .trim().toUpperCase();
+  }
+
+  function findSheet(wb, candidates) {
+    const map = {};
+    wb.SheetNames.forEach(name => { map[normStr(name)] = name; });
+    for (const c of candidates) {
+      const key = normStr(c);
+      if (map[key]) return wb.Sheets[map[key]];
+    }
+    for (const c of candidates) {
+      const key = normStr(c);
+      const found = Object.keys(map).find(k => k.includes(key));
+      if (found) return wb.Sheets[map[found]];
+    }
+    return null;
+  }
+
+  function parseNum(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'number') return isNaN(v) ? 0 : v;
+    let s = String(v).trim().replace(/%/g, '').replace(/\$/g, '');
+    if (s.includes(',') && s.includes('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (s.includes(',')) {
+      s = s.replace(',', '.');
+    }
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+
+  // Convierte porcentajes que pueden venir como proporción (0.2196 -> 21.96%) o como texto ("21,96%" -> 21.96%)
+  function parseRatioPct(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'string') {
+      const hasPct = v.includes('%');
+      const n = parseNum(v);
+      return hasPct ? n : (Math.abs(n) <= 2 ? n * 100 : n);
+    }
+    if (typeof v === 'number') {
+      return Math.abs(v) <= 2.5 ? v * 100 : v;
+    }
+    return 0;
+  }
+
+  function fmtPct(val, dec = 1) {
+    return val.toFixed(dec).replace('.', ',') + '%';
+  }
+  function fmtPct2(val) {
+    return val.toFixed(2).replace('.', ',') + '%';
+  }
+  function fmtInt(val) {
+    return Math.round(val).toLocaleString('es-CL');
+  }
+  function fmtDec(val, dec = 2) {
+    return val.toFixed(dec).replace('.', ',');
+  }
+
+  function handleFile(file) {
+    clearError();
+    fileStatus.textContent = `Procesando: ${file.name}...`;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        processWorkbook(wb, file.name);
+        fileStatus.textContent = `Archivo cargado: ${file.name}`;
+        loadedFileBaseName = file.name.replace(/\.[^/.]+$/, '');
+        printBtn.disabled = false;
+        shareJpgBtn.disabled = false;
+        heatmapBtn.disabled = false;
+        dropzone.style.display = 'none';
+        reportPage.style.display = 'flex';
+      } catch (err) {
+        console.error(err);
+        showError('Error al procesar el archivo Excel: ' + err.message);
+        fileStatus.textContent = 'Error de lectura';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function sheetToRows(ws) {
+    return XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
+  }
+
+  function processWorkbook(wb, fileName) {
+    const wsDV = findSheet(wb, ['Detalle Vendedor']);
+    const wsCP = findSheet(wb, ['Captacion Prepago', 'Captación Prepago']);
+    const wsVC = findSheet(wb, ['Ventas Cuotas Vendedor', 'Ventas Cuota Vendedor']);
+    const wsDE = findSheet(wb, ['Detalle Evaluacion', 'Detalle Evaluación']);
+    const wsMT = findSheet(wb, ['Metas']);
+
+    if (!wsDV || !wsCP || !wsVC || !wsDE || !wsMT) {
+      throw new Error('Faltan una o más vistas requeridas (Detalle Vendedor, Captación Prepago, Ventas Cuotas Vendedor, Detalle Evaluación, Metas).');
+    }
+
+    // 1. DETALLE VENDEDOR
+    const rowsDV = sheetToRows(wsDV);
+    const titleDV = String(rowsDV[0]?.[0] || 'Informe Detalle Vendedor').trim();
+    document.getElementById('t1Title').textContent = '1. ' + titleDV;
+    const matchPeriodo = titleDV.match(/Entre\s+(.+)/i);
+    if (matchPeriodo) {
+      document.getElementById('bannerPeriodo').textContent = 'PERÍODO: ' + matchPeriodo[1].toUpperCase();
+    }
+
+    let hdrDVIdx = rowsDV.findIndex(r => r && r.some(c => normStr(c).includes('NOMBRE VENDEDOR')));
+    if (hdrDVIdx === -1) hdrDVIdx = 2;
+
+    const dvData = [];
+    let dvTotalRow = null;
+    for (let i = hdrDVIdx + 1; i < rowsDV.length; i++) {
+      const r = rowsDV[i];
+      if (!r) continue;
+      const firstCell = normStr(r[0]);
+      const nombre = String(r[5] || '').trim();
+      if (firstCell.includes('TOTAL')) {
+        dvTotalRow = r;
+        continue;
+      }
+      if (!nombre || normStr(nombre).includes('SIN DESCRIPCION')) continue;
+
+      dvData.push({
+        nombre,
+        digDia: parseRatioPct(r[7]),
+        digMes: parseRatioPct(r[8]),
+        capDia: parseNum(r[9]),
+        capMes: parseNum(r[10]),
+        capDeuda: parseNum(r[11]),
+        convDia: parseRatioPct(r[12]),
+        convMes: parseRatioPct(r[13]),
+        clDia: parseRatioPct(r[14]),
+        clMes: parseRatioPct(r[15]),
+        pcredDia: parseRatioPct(r[16]),
+        pcredMes: parseRatioPct(r[17])
+      });
+    }
+
+    // Ordenar: 1) Convertibilidad Mes, 2) Captaciones Mes, 3) % Venta Crédito Mes, 4) % Cuota Liviana Mes
+    dvData.sort((a, b) => {
+      if (Math.abs(b.convMes - a.convMes) > 1e-6) return b.convMes - a.convMes;
+      if (b.capMes !== a.capMes) return b.capMes - a.capMes;
+      if (Math.abs(b.pcredMes - a.pcredMes) > 1e-6) return b.pcredMes - a.pcredMes;
+      return b.clMes - a.clMes;
+    });
+
+    const avgDigMes = calcMean(dvData, 'digMes');
+    const avgCapMes = calcMean(dvData, 'capMes');
+    const avgConvMes = calcMean(dvData, 'convMes');
+    const avgClMes = calcMean(dvData, 'clMes');
+    const avgPcredMes = calcMean(dvData, 'pcredMes');
+
+    const tbodyDV = document.querySelector('#tableDetalleVendedor tbody');
+    tbodyDV.innerHTML = '';
+    dvData.forEach(d => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="name-col">${d.nombre}</td>
+        <td>${fmtPct(d.digDia, 1)}</td>
+        <td class="${semClass(d.digMes, avgDigMes)}">${fmtPct(d.digMes, 1)}</td>
+        <td>${fmtInt(d.capDia)}</td>
+        <td class="num-bold ${semClass(d.capMes, avgCapMes)}">${fmtInt(d.capMes)}</td>
+        <td>${fmtInt(d.capDeuda)}</td>
+        <td>${fmtPct2(d.convDia)}</td>
+        <td class="num-bold ${semClass(d.convMes, avgConvMes)}">${fmtPct2(d.convMes)}</td>
+        <td>${fmtPct(d.clDia, 1)}</td>
+        <td class="${semClass(d.clMes, avgClMes)}">${fmtPct(d.clMes, 1)}</td>
+        <td>${fmtPct2(d.pcredDia)}</td>
+        <td class="num-bold ${semClass(d.pcredMes, avgPcredMes)}">${fmtPct2(d.pcredMes)}</td>
+      `;
+      tbodyDV.appendChild(tr);
+    });
+
+    if (dvTotalRow) {
+      const tr = document.createElement('tr');
+      tr.className = 'total-row';
+      tr.innerHTML = `
+        <td class="name-col">${String(dvTotalRow[0]).trim()}</td>
+        <td>${fmtPct(parseRatioPct(dvTotalRow[7]), 1)}</td>
+        <td>${fmtPct(parseRatioPct(dvTotalRow[8]), 1)}</td>
+        <td>${fmtInt(parseNum(dvTotalRow[9]))}</td>
+        <td>${fmtInt(parseNum(dvTotalRow[10]))}</td>
+        <td>${fmtInt(parseNum(dvTotalRow[11]))}</td>
+        <td>${fmtPct2(parseRatioPct(dvTotalRow[12]))}</td>
+        <td>${fmtPct2(parseRatioPct(dvTotalRow[13]))}</td>
+        <td>${fmtPct(parseRatioPct(dvTotalRow[14]), 1)}</td>
+        <td>${fmtPct(parseRatioPct(dvTotalRow[15]), 1)}</td>
+        <td>${fmtPct2(parseRatioPct(dvTotalRow[16]))}</td>
+        <td>${fmtPct2(parseRatioPct(dvTotalRow[17]))}</td>
+      `;
+      tbodyDV.appendChild(tr);
+    }
+
+    // 2. CAPTACIÓN PREPAGO
+    const rowsCP = sheetToRows(wsCP);
+    const titleCP = String(rowsCP[0]?.[0] || 'Captación Prepago').trim();
+    document.getElementById('t2Title').textContent = '2. ' + titleCP;
+
+    let hdrCPIdx = rowsCP.findIndex(r => r && r.some(c => normStr(c).includes('TOTAL OFERTA')));
+    if (hdrCPIdx === -1) hdrCPIdx = 3;
+
+    const cpData = [];
+    let cpTotalRow = null;
+    for (let i = hdrCPIdx + 1; i < rowsCP.length; i++) {
+      const r = rowsCP[i];
+      if (!r) continue;
+      if (normStr(r[2]) === 'TOTAL' || normStr(r[4]) === 'TOTAL') {
+        cpTotalRow = r;
+        continue;
+      }
+      const nombre = String(r[4] || '').trim();
+      if (!nombre || normStr(nombre).includes('SIN DESCRIPCION')) continue;
+
+      cpData.push({
+        nombre,
+        dOferta: parseNum(r[5]),
+        dCap: parseNum(r[6]),
+        dNoCap: parseNum(r[7]),
+        dTasa: parseRatioPct(r[8]),
+        dCompra: parseNum(r[9]),
+        mOferta: parseNum(r[10]),
+        mCap: parseNum(r[11]),
+        mNoCap: parseNum(r[12]),
+        mTasa: parseRatioPct(r[13]),
+        mCompra: parseNum(r[14])
+      });
+    }
+
+    cpData.sort((a, b) => {
+      if (b.mCap !== a.mCap) return b.mCap - a.mCap;
+      return b.mTasa - a.mTasa;
+    });
+
+    const tbodyCP = document.querySelector('#tableCaptacionPrepago tbody');
+    tbodyCP.innerHTML = '';
+    cpData.forEach(d => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="name-col">${d.nombre}</td>
+        <td>${fmtInt(d.dOferta)}</td>
+        <td>${fmtInt(d.dCap)}</td>
+        <td>${fmtInt(d.dNoCap)}</td>
+        <td>${fmtPct(d.dTasa, 1)}</td>
+        <td>${fmtInt(d.dCompra)}</td>
+        <td>${fmtInt(d.mOferta)}</td>
+        <td class="num-bold">${fmtInt(d.mCap)}</td>
+        <td>${fmtInt(d.mNoCap)}</td>
+        <td>${fmtPct(d.mTasa, 1)}</td>
+        <td>${fmtInt(d.mCompra)}</td>
+      `;
+      tbodyCP.appendChild(tr);
+    });
+
+    if (cpTotalRow) {
+      const tr = document.createElement('tr');
+      tr.className = 'total-row';
+      tr.innerHTML = `
+        <td class="name-col">TOTAL</td>
+        <td>${fmtInt(parseNum(cpTotalRow[5]))}</td>
+        <td>${fmtInt(parseNum(cpTotalRow[6]))}</td>
+        <td>${fmtInt(parseNum(cpTotalRow[7]))}</td>
+        <td>${fmtPct(parseRatioPct(cpTotalRow[8]), 1)}</td>
+        <td>${fmtInt(parseNum(cpTotalRow[9]))}</td>
+        <td>${fmtInt(parseNum(cpTotalRow[10]))}</td>
+        <td>${fmtInt(parseNum(cpTotalRow[11]))}</td>
+        <td>${fmtInt(parseNum(cpTotalRow[12]))}</td>
+        <td>${fmtPct(parseRatioPct(cpTotalRow[13]), 1)}</td>
+        <td>${fmtInt(parseNum(cpTotalRow[14]))}</td>
+      `;
+      tbodyCP.appendChild(tr);
+    }
+
+    // 3. VENTAS CUOTAS VENDEDOR
+    const rowsVC = sheetToRows(wsVC);
+    const titleVC = String(rowsVC[0]?.[0] || 'Ventas Cuotas Vendedor').trim();
+    document.getElementById('t3Title').textContent = '3. ' + titleVC;
+
+    let hdrVCIdx = rowsVC.findIndex(r => r && r.some(c => normStr(c) === 'CUOTA1'));
+    if (hdrVCIdx === -1) hdrVCIdx = 2;
+
+    const vcData = [];
+    let vcTotalRow = null;
+    for (let i = hdrVCIdx + 1; i < rowsVC.length; i++) {
+      const r = rowsVC[i];
+      if (!r) continue;
+      const nombre = String(r[4] || '').trim();
+      if (!nombre) continue;
+      if (normStr(nombre).includes('TOTAL')) {
+        vcTotalRow = r;
+        continue;
+      }
+      if (normStr(nombre).includes('SIN DESCRIPCION')) continue;
+
+      const c5pVal = parseRatioPct(r[13]);
+      const c8pVal = parseRatioPct(r[14]);
+      vcData.push({
+        nombre,
+        c1: parseNum(r[6]),
+        c3: parseNum(r[7]),
+        c5: parseNum(r[8]),
+        c8: parseNum(r[9]),
+        total: parseNum(r[10]),
+        c1p: parseRatioPct(r[11]),
+        c3p: parseRatioPct(r[12]),
+        c5p: c5pVal,
+        c8p: c8pVal,
+        prefPct: c5pVal + c8pVal
+      });
+    }
+
+    vcData.sort((a, b) => {
+      if (Math.abs(b.c8p - a.c8p) > 1e-6) return b.c8p - a.c8p;
+      return b.prefPct - a.prefPct;
+    });
+
+    const avgC5p = calcMean(vcData, 'c5p');
+    const avgC8p = calcMean(vcData, 'c8p');
+    const avgPrefPct = calcMean(vcData, 'prefPct');
+
+    const tbodyVC = document.querySelector('#tableVentasCuotas tbody');
+    tbodyVC.innerHTML = '';
+    vcData.forEach(d => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="name-col">${d.nombre}</td>
+        <td>${fmtInt(d.c1)}</td>
+        <td>${fmtInt(d.c5)}</td>
+        <td>${fmtInt(d.c8)}</td>
+        <td class="num-bold">${fmtInt(d.total)}</td>
+        <td>${fmtPct(d.c1p, 1)}</td>
+        <td class="${semClass(d.c5p, avgC5p)}">${fmtPct(d.c5p, 1)}</td>
+        <td class="num-bold ${semClass(d.c8p, avgC8p)}">${fmtPct(d.c8p, 1)}</td>
+        <td class="num-bold ${semClass(d.prefPct, avgPrefPct)}">${fmtPct(d.prefPct, 1)}</td>
+      `;
+      tbodyVC.appendChild(tr);
+    });
+
+    if (vcTotalRow) {
+      const totC5p = parseRatioPct(vcTotalRow[13]);
+      const totC8p = parseRatioPct(vcTotalRow[14]);
+      const tr = document.createElement('tr');
+      tr.className = 'total-row';
+      tr.innerHTML = `
+        <td class="name-col">${String(vcTotalRow[4]).trim()}</td>
+        <td>${fmtInt(parseNum(vcTotalRow[6]))}</td>
+        <td>${fmtInt(parseNum(vcTotalRow[8]))}</td>
+        <td>${fmtInt(parseNum(vcTotalRow[9]))}</td>
+        <td>${fmtInt(parseNum(vcTotalRow[10]))}</td>
+        <td>${fmtPct(parseRatioPct(vcTotalRow[11]), 1)}</td>
+        <td>${fmtPct(totC5p, 1)}</td>
+        <td>${fmtPct(totC8p, 1)}</td>
+        <td>${fmtPct(totC5p + totC8p, 1)}</td>
+      `;
+      tbodyVC.appendChild(tr);
+    }
+
+    // 4. DETALLE EVALUACIÓN (Últimas 4 columnas = mes en curso)
+    const rowsDE = sheetToRows(wsDE);
+    const titleDE = String(rowsDE[0]?.[0] || 'Detalle Evaluación').trim();
+    document.getElementById('t4Title').textContent = '4. ' + titleDE;
+
+    let monthRowIdx = rowsDE.findIndex(r => r && r.some(c => normStr(c) === 'VENDEDOR'));
+    if (monthRowIdx === -1) monthRowIdx = 2;
+    const subHdrIdx = monthRowIdx + 1;
+
+    // Detectar último bloque de 4 columnas (Captación, Rechazo, Boletas, %)
+    const subHdrRow = rowsDE[subHdrIdx] || [];
+    let lastPctCol = -1;
+    for (let c = subHdrRow.length - 1; c >= 3; c--) {
+      if (String(subHdrRow[c] || '').trim() === '%') {
+        lastPctCol = c;
+        break;
+      }
+    }
+    if (lastPctCol === -1) lastPctCol = subHdrRow.length - 1;
+    const baseCol = lastPctCol - 3;
+
+    const monthLabel = String(rowsDE[monthRowIdx]?.[baseCol] || 'MES EN CURSO').trim();
+    document.getElementById('evalMonthHeader').textContent = monthLabel;
+
+    const deData = [];
+    for (let i = subHdrIdx + 1; i < rowsDE.length; i++) {
+      const r = rowsDE[i];
+      if (!r) continue;
+      const vendedor = String(r[2] || '').trim();
+      if (!vendedor || normStr(vendedor).includes('SIN DESCRIPCION')) continue;
+
+      const cap = parseNum(r[baseCol]);
+      const rec = parseNum(r[baseCol + 1]);
+      const bol = parseNum(r[baseCol + 2]);
+      const pct = parseNum(r[baseCol + 3]);
+
+      // Eliminar nombres que no tengan boletas
+      if (bol <= 0) continue;
+
+      deData.push({ vendedor, cap, rec, bol, pct });
+    }
+
+    deData.sort((a, b) => b.pct - a.pct);
+
+    const avgEvalPct = calcMean(deData, 'pct');
+    let sumCap = 0, sumRec = 0, sumBol = 0;
+    const tbodyDE = document.querySelector('#tableDetalleEvaluacion tbody');
+    tbodyDE.innerHTML = '';
+    deData.forEach(d => {
+      sumCap += d.cap;
+      sumRec += d.rec;
+      sumBol += d.bol;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="name-col">${d.vendedor}</td>
+        <td>${fmtInt(d.cap)}</td>
+        <td>${fmtInt(d.rec)}</td>
+        <td>${fmtInt(d.bol)}</td>
+        <td class="num-bold ${semClass(d.pct, avgEvalPct)}">${fmtPct2(d.pct)}</td>
+      `;
+      tbodyDE.appendChild(tr);
+    });
+
+    const totalEvalPct = sumBol > 0 ? ((sumCap + sumRec) / sumBol) * 100 : 0;
+    const trTotalDE = document.createElement('tr');
+    trTotalDE.className = 'total-row';
+    trTotalDE.innerHTML = `
+      <td class="name-col">TOTAL</td>
+      <td>${fmtInt(sumCap)}</td>
+      <td>${fmtInt(sumRec)}</td>
+      <td>${fmtInt(sumBol)}</td>
+      <td>${fmtPct2(totalEvalPct)}</td>
+    `;
+    tbodyDE.appendChild(trTotalDE);
+
+    // 5. METAS (Al costado de Detalle Evaluación)
+    const rowsMT = sheetToRows(wsMT);
+    let rowTotalFull = null;
+    let rowTotalAlDia = null;
+    for (let i = 0; i < rowsMT.length; i++) {
+      const r = rowsMT[i];
+      if (!r) continue;
+      const c0 = normStr(r[0]);
+      if (c0 === 'TOTAL') rowTotalFull = r;
+      if (c0.startsWith('TOTAL AL')) rowTotalAlDia = r;
+    }
+
+    const rAl = rowTotalAlDia || rowTotalFull;
+    const rTot = rowTotalFull || rowTotalAlDia;
+
+    if (rAl && rTot) {
+      // Estructura de columnas en Metas:
+      // 2,3,4: ACTIVACION (META, REAL, %)
+      // 5,6,7: AVANCE (META, REAL, %)
+      // 8,9,10: CUOTA LIVIANA (META, REAL, %)
+      // 11,12,13: P/CREDITO (META, REAL, %)
+      // 14,15,16: ACTIVACION+SEGURO (META, REAL, %)
+      // 17,18,19: CLIENTES C/DEUDA (META, REAL, %)
+      // 20,21,22: CONVERTIBILIDAD (META, REAL, %)
+
+      const actMeta = parseNum(rTot[2]) || parseNum(rAl[2]);
+      const actReal = parseNum(rTot[3]) || parseNum(rAl[3]);
+
+      const avaMeta = parseNum(rTot[5]) || parseNum(rAl[5]);
+      const avaReal = parseNum(rTot[6]) || parseNum(rAl[6]);
+
+      const clMeta = parseNum(rTot[8]) || parseNum(rAl[8]);
+      const clReal = parseNum(rTot[9]) || parseNum(rAl[9]);
+
+      const pcrMeta = parseNum(rTot[11]) || parseNum(rAl[11]);
+      const pcrReal = parseNum(rTot[12]) || parseNum(rAl[12]);
+
+      const segMeta = parseNum(rTot[14]) || parseNum(rAl[14]);
+      const segReal = parseNum(rTot[15]) || parseNum(rAl[15]);
+
+      const cliMeta = parseNum(rTot[17]) || parseNum(rAl[17]);
+      const cliReal = parseNum(rTot[18]) || parseNum(rAl[18]);
+
+      const convMeta = parseNum(rTot[20]) || parseNum(rAl[20]);
+      const convReal = parseNum(rTot[21]) || parseNum(rAl[21]);
+
+      const metasItems = [
+        {
+          label: 'Cantidad de Activaciones',
+          realStr: fmtInt(actReal),
+          metaStr: fmtInt(actMeta),
+          pct: actMeta > 0 ? (actReal / actMeta) * 100 : 0
+        },
+        {
+          label: 'Avance ($)',
+          realStr: '$' + fmtInt(avaReal),
+          metaStr: '$' + fmtInt(avaMeta),
+          pct: avaMeta > 0 ? (avaReal / avaMeta) * 100 : 0
+        },
+        {
+          label: 'Cuota Liviana (%)',
+          realStr: fmtPct(clReal, 1),
+          metaStr: fmtPct(clMeta, 1),
+          pct: clMeta > 0 ? (clReal / clMeta) * 100 : 0
+        },
+        {
+          label: 'Participación Crédito (%)',
+          realStr: fmtPct(pcrReal, 1),
+          metaStr: fmtPct(pcrMeta, 1),
+          pct: pcrMeta > 0 ? (pcrReal / pcrMeta) * 100 : 0
+        },
+        {
+          label: 'Activación + Seguro',
+          realStr: fmtInt(segReal),
+          metaStr: fmtInt(segMeta),
+          pct: segMeta > 0 ? (segReal / segMeta) * 100 : 0
+        },
+        {
+          label: 'Clientes con Deuda',
+          realStr: fmtInt(cliReal),
+          metaStr: fmtInt(cliMeta),
+          pct: cliMeta > 0 ? (cliReal / cliMeta) * 100 : 0
+        },
+        {
+          label: 'Convertibilidad',
+          realStr: fmtDec(convReal, 2),
+          metaStr: fmtDec(convMeta, 2),
+          pct: convMeta > 0 ? (convReal / convMeta) * 100 : 0
+        }
+      ];
+
+      const tbodyMT = document.querySelector('#tableMetas tbody');
+      tbodyMT.innerHTML = '';
+      metasItems.forEach(m => {
+        const isPos = m.pct >= 100;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="name-col">${m.label}</td>
+          <td class="num-bold">${m.realStr}</td>
+          <td>${m.metaStr}</td>
+          <td class="num-bold">${fmtPct(m.pct, 1)}</td>
+          <td class="${isPos ? 'badge-pos' : 'badge-neg'}">${isPos ? 'POSITIVO' : 'NEGATIVO'}</td>
+        `;
+        tbodyMT.appendChild(tr);
+      });
+    }
+  }
+
+  async function shareAsJpg() {
+    if (typeof html2canvas === 'undefined') {
+      showError('No se pudo cargar la librería de captura de imagen. Verifica tu conexión a internet.');
+      return;
+    }
+    const origText = shareJpgBtn.textContent;
+    shareJpgBtn.disabled = true;
+    shareJpgBtn.textContent = 'Generando JPG...';
+    clearError();
+
+    // Guardar estilos originales para capturar a escala completa sin recortes en pantallas móviles
+    const prevBoxShadow = reportPage.style.boxShadow;
+    reportPage.style.boxShadow = 'none';
+
+    try {
+      const canvas = await html2canvas(reportPage, {
+        scale: 3.5,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        windowWidth: reportPage.scrollWidth + 40,
+        windowHeight: reportPage.scrollHeight + 40
+      });
+
+      const fileName = `${loadedFileBaseName}_informe.jpg`;
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.98));
+      if (!blob) throw new Error('No se pudo generar el archivo JPG.');
+
+      const jpgFile = new File([blob], fileName, { type: 'image/jpeg' });
+
+      // Usar Web Share API (ideal en móvil para compartir directo a WhatsApp)
+      if (navigator.canShare && navigator.canShare({ files: [jpgFile] })) {
+        await navigator.share({
+          files: [jpgFile],
+          title: 'Informe Financiero',
+          text: 'Informe de crédito Cauquenes'
+        });
+      } else {
+        // Respaldo: descarga directa del JPG si el navegador no soporta compartir archivos
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        console.error(err);
+        showError('Error al generar o compartir la imagen JPG: ' + err.message);
+      }
+    } finally {
+      reportPage.style.boxShadow = prevBoxShadow;
+      shareJpgBtn.disabled = false;
+      shareJpgBtn.textContent = origText;
+    }
+  }
+
+</script>
+</body>
+</html>
