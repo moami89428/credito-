@@ -422,10 +422,10 @@
   <div class="toolbar">
     <div class="toolbar-left">
       <h1>Generador de Informe Financiero (Carta Horizontal)</h1>
-      <label class="file-btn" for="excelInput">
+      <div class="file-btn" style="position:relative;overflow:hidden;">
         <span>Cargar Excel (.xls / .xlsx)</span>
-      </label>
-      <input type="file" id="excelInput" accept="*/*" style="display:none" />
+        <input type="file" id="excelInput" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;" />
+      </div>
       <span class="status-badge" id="fileStatus">Esperando archivo...</span>
     </div>
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -444,8 +444,9 @@
   <div class="error-box" id="errorBox"></div>
 
   <div class="workspace">
-    <div class="dropzone" id="dropzone" onclick="document.getElementById('excelInput').click()">
-      <h2>Arrastra aquí tu archivo Excel de informe (ej. vsc123_261126.xls)</h2>
+    <div class="dropzone" id="dropzone" style="position:relative;overflow:hidden;">
+      <input type="file" id="dropzoneInput" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;" />
+      <h2>Toca aquí o arrastra tu archivo Excel (ej. vsc123_261126.xls)</h2>
       <p>
         Procesa automáticamente las vistas <strong>Detalle Vendedor</strong>, <strong>Captación Prepago</strong>,
         <strong>Ventas Cuotas Vendedor</strong>, <strong>Detalle Evaluación</strong> y <strong>Metas</strong>,<br>
@@ -624,7 +625,7 @@
   let loadedFileBaseName = 'informe_financiero';
 
 
-  // Registro de Service Worker (v3) y recepción automática de archivos compartidos desde Android
+  // Registro de Service Worker (v4) y recepción automática de archivos compartidos desde Android
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', async () => {
       try {
@@ -639,7 +640,7 @@
   async function checkSharedFile() {
     if (!('caches' in window)) return;
     try {
-      const cache = await caches.open('credito-share-cache-v3');
+      const cache = await caches.open('credito-share-cache-v4');
       const response = await cache.match('/shared-excel-pending');
       if (response) {
         const blob = await response.blob();
@@ -682,13 +683,18 @@
     dropzone.classList.remove('dragover');
     if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
   });
-  excelInput.addEventListener('change', (e) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const f = e.target.files[0];
-      handleFile(f);
-      e.target.value = '';
-    }
-  });
+  function bindFileInput(inp) {
+    if (!inp) return;
+    inp.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        const f = e.target.files[0];
+        handleFile(f);
+        e.target.value = '';
+      }
+    });
+  }
+  bindFileInput(excelInput);
+  bindFileInput(document.getElementById('dropzoneInput'));
 
   function showError(msg) {
     errorBox.textContent = msg;

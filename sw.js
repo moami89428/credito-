@@ -1,4 +1,4 @@
-const CACHE_NAME = 'credito-share-cache-v3';
+const CACHE_NAME = 'credito-share-cache-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
