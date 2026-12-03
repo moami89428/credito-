@@ -18,7 +18,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  if (event.request.method === 'POST' && (url.pathname.endsWith('index.html') || url.pathname.endsWith('/'))) {
+  // Captura cualquier envío POST hacia el origen de la app (evita error 405 en GitHub Pages)
+  if (event.request.method === 'POST' && url.origin === self.location.origin) {
     event.respondWith((async () => {
       try {
         const formData = await event.request.formData();
@@ -32,7 +33,7 @@ self.addEventListener('fetch', (event) => {
           await cache.put('/shared-excel-pending', new Response(file, { headers }));
         }
       } catch (err) {
-        console.error(err);
+        console.error('Error procesando POST en SW Crédito:', err);
       }
       return Response.redirect('./index.html?shared=1', 303);
     })());
