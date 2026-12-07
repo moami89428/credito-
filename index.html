@@ -1211,82 +1211,78 @@
       if (!rAl || !rTot) {
         renderNoDataRow(tbodyMT, 5);
       } else {
-        const actMeta = parseNum(rTot[2]) || parseNum(rAl[2]);
-        const actReal = parseNum(rTot[3]) || parseNum(rAl[3]);
+        // Detectar dinámicamente las columnas de cada bloque de metas en la fila de encabezados (fila 4 o 5)
+        let grpHdrIdx = rowsMT.findIndex(r => r && r.some(c => normStr(c).includes('ACTIVACION')));
+        if (grpHdrIdx === -1) grpHdrIdx = 4;
+        const grpRow = rowsMT[grpHdrIdx] || [];
 
-        const avaMeta = parseNum(rTot[5]) || parseNum(rAl[5]);
-        const avaReal = parseNum(rTot[6]) || parseNum(rAl[6]);
+        const findMetaBlockCol = (keywords) => {
+          for (let c = 0; c < grpRow.length; c++) {
+            const cell = normStr(grpRow[c]);
+            if (!cell) continue;
+            if (keywords.every(kw => cell.includes(kw))) return c;
+          }
+          return -1;
+        };
 
-        const clMeta = parseNum(rTot[8]) || parseNum(rAl[8]);
-        const clReal = parseNum(rTot[9]) || parseNum(rAl[9]);
+        const getVals = (colIdx) => {
+          if (colIdx === -1) return { available: false, meta: 0, real: 0 };
+          return {
+            available: true,
+            meta: parseNum(rTot[colIdx]) || parseNum(rAl[colIdx]),
+            real: parseNum(rTot[colIdx + 1]) || parseNum(rAl[colIdx + 1])
+          };
+        };
 
-        const pcrMeta = parseNum(rTot[11]) || parseNum(rAl[11]);
-        const pcrReal = parseNum(rTot[12]) || parseNum(rAl[12]);
+        const cAct = findMetaBlockCol(['ACTIVACION']);
+        const cAva = findMetaBlockCol(['AVANCE']);
+        const cCl  = findMetaBlockCol(['CUOTA', 'LIVIANA']);
+        const cPcr = findMetaBlockCol(['CREDITO']);
+        const cSeg = findMetaBlockCol(['SEGURO']);
+        const cCli = findMetaBlockCol(['DEUDA']);
+        const cConv = findMetaBlockCol(['CONVERTIBILIDAD']);
 
-        const segMeta = parseNum(rTot[14]) || parseNum(rAl[14]);
-        const segReal = parseNum(rTot[15]) || parseNum(rAl[15]);
-
-        const cliMeta = parseNum(rTot[17]) || parseNum(rAl[17]);
-        const cliReal = parseNum(rTot[18]) || parseNum(rAl[18]);
-
-        const convMeta = parseNum(rTot[20]) || parseNum(rAl[20]);
-        const convReal = parseNum(rTot[21]) || parseNum(rAl[21]);
+        const buildMetaRow = (label, colIdx, fmtFn) => {
+          const v = getVals(colIdx);
+          if (!v.available) {
+            return { label, unavailable: true };
+          }
+          return {
+            label,
+            unavailable: false,
+            realStr: fmtFn(v.real),
+            metaStr: fmtFn(v.meta),
+            pct: v.meta > 0 ? (v.real / v.meta) * 100 : 0
+          };
+        };
 
         const metasItems = [
-          {
-            label: 'Cantidad de Activaciones',
-            realStr: fmtInt(actReal),
-            metaStr: fmtInt(actMeta),
-            pct: actMeta > 0 ? (actReal / actMeta) * 100 : 0
-          },
-          {
-            label: 'Avance ($)',
-            realStr: '$' + fmtInt(avaReal),
-            metaStr: '$' + fmtInt(avaMeta),
-            pct: avaMeta > 0 ? (avaReal / avaMeta) * 100 : 0
-          },
-          {
-            label: 'Cuota Liviana (%)',
-            realStr: fmtPct(clReal, 1),
-            metaStr: fmtPct(clMeta, 1),
-            pct: clMeta > 0 ? (clReal / clMeta) * 100 : 0
-          },
-          {
-            label: 'Participación Crédito (%)',
-            realStr: fmtPct(pcrReal, 1),
-            metaStr: fmtPct(pcrMeta, 1),
-            pct: pcrMeta > 0 ? (pcrReal / pcrMeta) * 100 : 0
-          },
-          {
-            label: 'Activación + Seguro',
-            realStr: fmtInt(segReal),
-            metaStr: fmtInt(segMeta),
-            pct: segMeta > 0 ? (segReal / segMeta) * 100 : 0
-          },
-          {
-            label: 'Clientes con Deuda',
-            realStr: fmtInt(cliReal),
-            metaStr: fmtInt(cliMeta),
-            pct: cliMeta > 0 ? (cliReal / cliMeta) * 100 : 0
-          },
-          {
-            label: 'Convertibilidad',
-            realStr: fmtDec(convReal, 2),
-            metaStr: fmtDec(convMeta, 2),
-            pct: convMeta > 0 ? (convReal / convMeta) * 100 : 0
-          }
+          buildMetaRow('Cantidad de Activaciones', cAct, fmtInt),
+          buildMetaRow('Avance ($)', cAva, v => '$' + fmtInt(v)),
+          buildMetaRow('Cuota Liviana (%)', cCl, v => fmtPct(v, 1)),
+          buildMetaRow('Participación Crédito (%)', cPcr, v => fmtPct(v, 1)),
+          buildMetaRow('Activación + Seguro', cSeg, fmtInt),
+          buildMetaRow('Clientes con Deuda', cCli, fmtInt),
+          buildMetaRow('Convertibilidad', cConv, v => fmtDec(v, 2))
         ];
 
         metasItems.forEach(m => {
-          const isPos = m.pct >= 100;
           const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="name-col">${m.label}</td>
-            <td class="num-bold">${m.realStr}</td>
-            <td>${m.metaStr}</td>
-            <td class="num-bold">${fmtPct(m.pct, 1)}</td>
-            <td class="${isPos ? 'badge-pos' : 'badge-neg'}">${isPos ? 'POSITIVO' : 'NEGATIVO'}</td>
-          `;
+          if (m.unavailable) {
+            tr.innerHTML = `
+              <td class="name-col">${m.label}</td>
+              <td colspan="4" class="no-data-cell">No disponible en este Excel</td>
+            `;
+          } else {
+            const isPos = m.pct >= 100;
+            tr.innerHTML = `
+              <td class="name-col">${m.label}</td>
+              <td class="num-bold">${m.realStr}</td>
+              <td>${m.metaStr}</td>
+              <td class="num-bold">${fmtPct(m.pct, 1)}</td>
+              <td class="${isPos ? 'badge-pos' : 'badge-neg'}">${isPos ? 'POSITIVO' : 'NEGATIVO'}</td>
+            `;
+          }
           tbodyMT.appendChild(tr);
         });
       }
