@@ -11,18 +11,12 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
   :root {
-    --primary: #0f172a;
-    --primary-light: #1e293b;
-    --header-bg: #0f172a;
-    --sub-header-bg: #1e293b;
-    --border-color: #475569;
-    --border-dark: #0f172a;
-    --zebra: #f1f5f9;
-    --total-bg: #cbd5e1;
-    --pos-bg: #dcfce7;
-    --pos-txt: #166534;
-    --neg-bg: #fee2e2;
-    --neg-txt: #991b1b;
+    --primary: #000000;
+    --border-color: #64748b;
+    --border-dark: #000000;
+    --group-bg: #e2e8f0;
+    --sub-header-bg: #f1f5f9;
+    --total-bg: #e2e8f0;
   }
 
   * {
@@ -32,9 +26,9 @@
   }
 
   body {
-    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: Arial, 'Segoe UI', Roboto, Helvetica, sans-serif;
     background: #0f172a;
-    color: #0f172a;
+    color: #000000;
     min-height: 100vh;
     width: 100%;
     overflow-x: hidden;
@@ -223,15 +217,16 @@
     text-rendering: geometricPrecision;
   }
 
+  /* Encabezado limpio estilo alto contraste */
   .report-banner {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    background: var(--primary);
-    color: #ffffff;
-    padding: 4.5px 10px;
-    border-radius: 3px;
-    font-size: 10.5px;
+    align-items: baseline;
+    background: #ffffff;
+    color: #000000;
+    padding: 2px 2px 4px 2px;
+    border-bottom: 2px solid #000000;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.3px;
   }
@@ -241,33 +236,41 @@
   }
 
   .section-title {
-    background: var(--header-bg);
-    color: #ffffff;
-    font-size: 9px;
+    background: #ffffff;
+    color: #000000;
+    font-size: 9.2px;
     font-weight: 800;
-    padding: 2.5px 7px;
+    padding: 2px 2px 2px 2px;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
-    border: 1.2px solid var(--border-dark);
-    border-bottom: none;
+    letter-spacing: 0.3px;
+    border: none;
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .section-title span:last-child {
+    font-size: 7.8px;
+    font-weight: 600;
+    color: #334155;
+    text-transform: none;
   }
 
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 8.1px;
-    font-weight: 600;
+    font-size: 8.8px;
+    font-weight: 400;
     color: #000000;
-    line-height: 1.15;
+    line-height: 1.18;
     table-layout: fixed;
     font-variant-numeric: tabular-nums;
+    border: 1.2px solid var(--border-dark);
   }
 
   th, td {
-    border: 1px solid var(--border-color);
-    padding: 2px 3.5px;
+    border: 0.8px solid var(--border-color);
+    padding: 1.8px 3.5px;
     text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -275,44 +278,45 @@
   }
 
   thead th {
-    background: #cbd5e1;
+    background: var(--sub-header-bg);
     color: #000000;
-    font-weight: 800;
-    border-bottom: 1.5px solid var(--border-dark);
+    font-weight: 700;
+    border-bottom: 1.4px solid var(--border-dark);
   }
 
   thead tr.group-row th {
-    background: #94a3b8;
+    background: var(--group-bg);
     color: #000000;
-    font-size: 7.8px;
+    font-size: 8.2px;
     font-weight: 800;
     text-transform: uppercase;
+    border-bottom: 1px solid var(--border-dark);
   }
 
-  tbody tr:nth-child(even) {
-    background: var(--zebra);
+  tbody tr {
+    background: #ffffff;
   }
 
   td.name-col, th.name-col {
     text-align: left;
     padding-left: 5px;
-    font-weight: 700;
+    font-weight: 600;
     color: #000000;
   }
 
   tr.total-row td {
     background: var(--total-bg) !important;
     font-weight: 800;
-    border-top: 1.6px solid var(--border-dark);
-    border-bottom: 1.6px solid var(--border-dark);
+    border-top: 1.5px solid var(--border-dark);
+    border-bottom: 1.5px solid var(--border-dark);
     color: #000000;
   }
 
   td.no-data-cell {
-    background: #f8fafc !important;
+    background: #ffffff !important;
     color: #475569 !important;
     font-style: italic;
-    font-weight: 700;
+    font-weight: 600;
     text-align: center;
     padding: 8px 6px;
   }
@@ -323,7 +327,7 @@
     grid-template-columns: 44% 55%;
     justify-content: space-between;
     align-items: stretch;
-    gap: 6px;
+    gap: 8px;
     width: 100%;
   }
 
@@ -337,29 +341,29 @@
   }
 
   .badge-pos {
-    background: #bbf7d0 !important;
-    color: #052e16 !important;
+    background: #dcfce7 !important;
+    color: #000000 !important;
     font-weight: 800;
   }
 
   .badge-neg {
-    background: #fecaca !important;
-    color: #450a0a !important;
+    background: #fee2e2 !important;
+    color: #000000 !important;
     font-weight: 800;
   }
 
-  /* Semáforo condicional (activo solo cuando #reportPage tiene clase .heatmap-on) */
+  /* Semáforo condicional: tonos pastel claros para máximo contraste en color y blanco/negro */
   .heatmap-on td.sem-green {
-    background-color: #bbf7d0 !important;
-    color: #052e16 !important;
+    background-color: #dcfce7 !important;
+    color: #000000 !important;
   }
   .heatmap-on td.sem-yellow {
-    background-color: #fef08a !important;
-    color: #422006 !important;
+    background-color: #fef9c3 !important;
+    color: #000000 !important;
   }
   .heatmap-on td.sem-red {
-    background-color: #fecaca !important;
-    color: #450a0a !important;
+    background-color: #fee2e2 !important;
+    color: #000000 !important;
   }
 
   .toggle-btn {
@@ -387,7 +391,7 @@
   }
 
   .num-bold {
-    font-weight: 800;
+    font-weight: 700;
   }
 
   @page {
@@ -633,7 +637,7 @@
   const reportPage = document.getElementById('reportPage');
   let loadedFileBaseName = 'informe_financiero';
 
-  // Registro de Service Worker (v4) y recepción automática de archivos compartidos desde Android
+  // Registro de Service Worker (v5) y recepción automática de archivos compartidos desde Android
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', async () => {
       try {
@@ -648,7 +652,7 @@
   async function checkSharedFile() {
     if (!('caches' in window)) return;
     try {
-      const cache = await caches.open('credito-share-cache-v4');
+      const cache = await caches.open('credito-share-cache-v5');
       const response = await cache.match('/shared-excel-pending');
       if (response) {
         const blob = await response.blob();
@@ -1211,7 +1215,6 @@
       if (!rAl || !rTot) {
         renderNoDataRow(tbodyMT, 5);
       } else {
-        // Detectar dinámicamente las columnas de cada bloque de metas en la fila de encabezados (fila 4 o 5)
         let grpHdrIdx = rowsMT.findIndex(r => r && r.some(c => normStr(c).includes('ACTIVACION')));
         if (grpHdrIdx === -1) grpHdrIdx = 4;
         const grpRow = rowsMT[grpHdrIdx] || [];
