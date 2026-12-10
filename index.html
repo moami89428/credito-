@@ -637,7 +637,7 @@
   const reportPage = document.getElementById('reportPage');
   let loadedFileBaseName = 'informe_financiero';
 
-  // Registro de Service Worker (v5) y recepción automática de archivos compartidos desde Android
+  // Registro de Service Worker (v6) y recepción automática de archivos compartidos desde Android
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', async () => {
       try {
@@ -652,7 +652,7 @@
   async function checkSharedFile() {
     if (!('caches' in window)) return;
     try {
-      const cache = await caches.open('credito-share-cache-v5');
+      const cache = await caches.open('credito-share-cache-v6');
       const response = await cache.match('/shared-excel-pending');
       if (response) {
         const blob = await response.blob();
@@ -1134,9 +1134,29 @@
         }
       }
       if (lastPctCol === -1) lastPctCol = subHdrRow.length - 1;
-      const baseCol = Math.max(0, lastPctCol - 3);
 
-      const monthLabel = String(rowsDE[monthRowIdx]?.[baseCol] || 'MES EN CURSO').trim();
+      // Buscar columnas del último mes hacia atrás desde '%' para tolerar columnas vacías/combinadas
+      let bolCol = -1, recCol = -1, capCol = -1;
+      for (let c = lastPctCol - 1; c >= 3; c--) {
+        const lbl = normStr(subHdrRow[c]);
+        if (!lbl) continue;
+        if (bolCol === -1 && lbl.includes('BOLETA')) { bolCol = c; continue; }
+        if (recCol === -1 && lbl.includes('RECHAZO')) { recCol = c; continue; }
+        if (capCol === -1 && lbl.includes('CAPTACION')) { capCol = c; break; }
+      }
+      if (bolCol === -1) bolCol = Math.max(0, lastPctCol - 1);
+      if (recCol === -1) recCol = Math.max(0, bolCol - 1);
+      if (capCol === -1) capCol = Math.max(0, recCol - 1);
+
+      let monthLabel = 'MES EN CURSO';
+      const monthRow = rowsDE[monthRowIdx] || [];
+      for (let c = lastPctCol; c >= capCol; c--) {
+        const val = String(monthRow[c] || '').trim();
+        if (val) {
+          monthLabel = val;
+          break;
+        }
+      }
       document.getElementById('evalMonthHeader').textContent = monthLabel;
 
       const deData = [];
@@ -1146,10 +1166,10 @@
         const vendedor = String(r[2] || '').trim();
         if (!vendedor || normStr(vendedor).includes('SIN DESCRIPCION')) continue;
 
-        const cap = parseNum(r[baseCol]);
-        const rec = parseNum(r[baseCol + 1]);
-        const bol = parseNum(r[baseCol + 2]);
-        const pct = parseNum(r[baseCol + 3]);
+        const cap = parseNum(r[capCol]);
+        const rec = parseNum(r[recCol]);
+        const bol = parseNum(r[bolCol]);
+        const pct = parseNum(r[lastPctCol]);
 
         if (bol <= 0) continue;
 
